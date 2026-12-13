@@ -6,6 +6,8 @@ import (
 	"encoding/binary"
 	"testing"
 	"time"
+
+	"kitsunehw/internal/domain"
 )
 
 func putTicks(dst []byte, width int, vals ...uint64) []byte {
@@ -161,12 +163,21 @@ func TestDiscoverAndSample(t *testing.T) {
 	if len(first.Readings) == 0 {
 		t.Fatal("no readings")
 	}
-	// First CPU sample is a baseline, never a fake value.
+	// First CPU sample is a baseline, never a fake value. A kernel without
+	// kern.cp_time reports unsupported on every sample instead.
 	for _, r := range first.Readings {
-		if r.SensorID == "darwin:cpu:0/load.total" {
-			if r.Value != nil || r.Status != "unavailable" {
-				t.Fatalf("first load reading %+v", r)
-			}
+		if r.SensorID != "darwin:cpu:0/load.total" {
+			continue
+		}
+		if r.Value != nil {
+			t.Fatalf("first load reading %+v reported a value", r)
+		}
+		want := domain.StatusUnavailable
+		if !cpuLoad {
+			want = domain.StatusUnsupported
+		}
+		if r.Status != want {
+			t.Fatalf("first load status %q want %q", r.Status, want)
 		}
 	}
 
