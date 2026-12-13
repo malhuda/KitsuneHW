@@ -132,15 +132,13 @@ func readMemory() (memInfo, error) {
 	return memInfo{TotalBytes: total, AvailableBytes: avail}, nil
 }
 
-// usedPercent derives memory load from page counts. Callers must clamp.
+// usedPercent derives memory load from page counts. The guard is required: the
+// bytes are uint64, so an available figure above total would wrap huge.
 func usedPercent(m memInfo) float64 {
-	if m.TotalBytes == 0 {
+	if m.TotalBytes == 0 || m.AvailableBytes >= m.TotalBytes {
 		return 0
 	}
 	used := float64(m.TotalBytes-m.AvailableBytes) / float64(m.TotalBytes) * 100
-	if used < 0 {
-		return 0
-	}
 	if used > 100 {
 		return 100
 	}

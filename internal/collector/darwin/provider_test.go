@@ -97,13 +97,14 @@ func TestUsedPercentClamps(t *testing.T) {
 	}
 }
 
-// Live smoke checks: real sysctl calls on a macOS host only.
+// Live smoke checks: real sysctl calls on a macOS host only. Nodes that the
+// running kernel does not expose (kern.cp_time is gone on recent Apple Silicon
+// releases) are skipped: the provider reports them as unsupported, no value.
 func TestLiveSysctl(t *testing.T) {
 	ticks, err := readCPTime()
 	if err != nil {
-		t.Fatalf("kern.cp_time: %v", err)
-	}
-	if ticks.total() == 0 {
+		t.Logf("kern.cp_time unavailable, collector reports unsupported: %v", err)
+	} else if ticks.total() == 0 {
 		t.Fatalf("kern.cp_time total is 0: %+v", ticks)
 	}
 	mem, err := readMemory()
@@ -142,6 +143,16 @@ func TestDiscoverAndSample(t *testing.T) {
 		}
 	}
 
+	cpuLoad := false
+	for _, c := range res.Capabilities {
+		if c.ID == "sensors.cpu.load" {
+			cpuLoad = c.Status == "ok"
+		}
+	}
+	if !cpuLoad {
+		t.Log("kern.cp_time unsupported on this kernel: skipping CPU load assertions")
+	}
+
 	first, err := p.Sample(t.Context(), nil)
 	if err != nil {
 		t.Fatalf("Sample: %v", err)
@@ -175,7 +186,7 @@ func TestDiscoverAndSample(t *testing.T) {
 			t.Fatalf("sequence %d on second sample", r.Sequence)
 		}
 	}
-	if !sawLoad {
+	if cpuLoad && !sawLoad {
 		t.Fatal("second sample had no CPU load reading")
 	}
 }
