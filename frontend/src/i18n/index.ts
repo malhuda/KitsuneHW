@@ -59,7 +59,7 @@ const en = {
     current: 'Current', min: 'Min', max: 'Max', avg: 'Average', name: 'Sensor', unit: 'Unit',
     source: 'Source', status: 'Status', count: 'Samples', empty: 'No sensors yet',
     resetTooltip: 'Reset statistics for this sensor', group: 'Device group', sortGroup: 'Group order',
-    sortName: 'Name A–Z', favorites: 'Favorites', searchPlaceholder: 'Search sensors…',
+    sortName: 'Name A–Z', favorites: 'Favorites', showUnavailable: 'Show unavailable', hideUnavailable: 'Hide unavailable', searchPlaceholder: 'Search sensors…',
     allGroups: 'All', emptyFilter: 'No matching sensors.',
   },
   diagnostics: {
@@ -161,7 +161,7 @@ const id: Dict = {
     current: 'Saat ini', min: 'Min', max: 'Maks', avg: 'Rata-rata', name: 'Sensor', unit: 'Satuan',
     source: 'Sumber', status: 'Status', count: 'Sampel', empty: 'Belum ada sensor',
     resetTooltip: 'Reset statistik sensor ini', group: 'Grup perangkat', sortGroup: 'Urutan grup',
-    sortName: 'Nama A–Z', favorites: 'Favorit', searchPlaceholder: 'Cari sensor…',
+    sortName: 'Nama A–Z', favorites: 'Favorit', showUnavailable: 'Tampilkan tidak tersedia', hideUnavailable: 'Sembunyikan tidak tersedia', searchPlaceholder: 'Cari sensor…',
     allGroups: 'Semua', emptyFilter: 'Tidak ada sensor yang cocok.',
   },
   diagnostics: {
@@ -261,7 +261,7 @@ const ja: Dict = {
     current: '現在', min: '最小', max: '最大', avg: '平均', name: 'センサー', unit: '単位',
     source: 'ソース', status: '状態', count: 'サンプル数', empty: 'センサーがまだありません',
     resetTooltip: 'このセンサーの統計をリセット', group: 'デバイスグループ', sortGroup: 'グループ順',
-    sortName: '名前 A–Z', favorites: 'お気に入り', searchPlaceholder: 'センサーを検索…',
+    sortName: '名前 A–Z', favorites: 'お気に入り', showUnavailable: '利用不可を表示', hideUnavailable: '利用不可を隠す', searchPlaceholder: 'センサーを検索…',
     allGroups: 'すべて', emptyFilter: '一致するセンサーがありません。',
   },
   diagnostics: {

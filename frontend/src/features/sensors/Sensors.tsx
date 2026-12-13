@@ -35,6 +35,7 @@ export default function Sensors({ rows, t, locale, onReset }: Props) {
   const [asc, setAsc] = useState(true)
   const [group, setGroup] = useState(t.sensors.allGroups)
   const [favOnly, setFavOnly] = useState(false)
+  const [showUnavailable, setShowUnavailable] = useState(false)
   const [favs, setFavs] = useState<Set<string>>(readFavs)
 
   // The palette deep link focuses a sensor by id; scroll the row into view.
@@ -69,6 +70,7 @@ export default function Sensors({ rows, t, locale, onReset }: Props) {
     const list = rows.filter((r) => {
       if (group !== t.sensors.allGroups && groupOf(r.Sensor.id) !== group) return false
       if (favOnly && !favs.has(r.Sensor.id)) return false
+      if (!showUnavailable && (r.Latest.status || 'unavailable') === 'unavailable') return false
       if (!q) return true
       return `${sensorName(r.Sensor, locale)} ${r.Sensor.name} ${r.Sensor.id} ${r.Sensor.deviceId}`.toLowerCase().includes(q)
     })
@@ -90,7 +92,7 @@ export default function Sensors({ rows, t, locale, onReset }: Props) {
       if (Number.isNaN(bv)) return -1
       return asc ? av - bv : bv - av
     })
-  }, [rows, query, sortKey, asc, locale, group, favOnly, favs, t.sensors.allGroups])
+  }, [rows, query, sortKey, asc, locale, group, favOnly, showUnavailable, favs, t.sensors.allGroups])
 
   // Group rows keep the design's section dividers in group order.
   const grouped = useMemo(() => {
@@ -190,6 +192,9 @@ export default function Sensors({ rows, t, locale, onReset }: Props) {
           </select>
           <button type="button" className={`btn ${favOnly ? 'primary' : ''}`} onClick={() => setFavOnly(!favOnly)} aria-pressed={favOnly}>
             <Star aria-hidden /> {t.sensors.favorites}
+          </button>
+          <button type="button" className={`btn ${showUnavailable ? 'primary' : ''}`} onClick={() => setShowUnavailable(!showUnavailable)} aria-pressed={showUnavailable}>
+            {showUnavailable ? t.sensors.hideUnavailable : t.sensors.showUnavailable}
           </button>
         </div>
         <div className="table-wrap">
