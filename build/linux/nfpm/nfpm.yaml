@@ -1,0 +1,63 @@
+# nfpm configuration used by `wails3 tool package` for .deb, .rpm and
+# .pkg.tar.zst (Arch) packages. See build/linux/Taskfile.yml and
+# docs/packaging.md. Keep name/version in sync with Taskfile.yml APP_NAME and
+# build/config.yml.
+name: "kitsunehw"
+arch: ${GOARCH}
+platform: "linux"
+version: "0.1.0"
+section: "utils"
+priority: "optional"
+maintainer: "KitsuneHW"
+description: "Read-only hardware inventory, diagnostics and monitoring."
+vendor: "KitsuneHW"
+release: "1"
+
+contents:
+  - src: "./bin/kitsunehw"
+    dst: "/usr/bin/kitsunehw"
+  - src: "./build/appicon.png"
+    dst: "/usr/share/icons/hicolor/128x128/apps/kitsunehw.png"
+  # Tracked in the repo so packaging never depends on a generated artifact;
+  # dst names the installed file, src name does not matter.
+  - src: "./build/linux/desktop"
+    dst: "/usr/share/applications/kitsunehw.desktop"
+
+# Default dependencies for the GTK4 + WebKitGTK 6.0 stack (Ubuntu 24.04+ / Debian 13+)
+depends:
+  - libgtk-4-1
+  - libwebkitgtk-6.0-4
+
+# Distribution-specific overrides for different package formats
+overrides:
+  # RPM packages for Fedora / RHEL / AlmaLinux / Rocky Linux
+  rpm:
+    depends:
+      - gtk4
+      - webkitgtk6.0
+
+  # Arch Linux packages
+  archlinux:
+    depends:
+      - gtk4
+      - webkitgtk-6.0
+
+# Update the desktop database so the menu entry appears without a re-login.
+scripts:
+  postinstall: "./build/linux/nfpm/scripts/postinstall.sh"
+
+# If you build your app with -tags gtk3 (legacy WebKit2GTK 4.1 stack — supported through v3.0.x, removed in v3.1),
+# replace the depends/overrides above with these:
+#
+# depends:
+#   - libgtk-3-0
+#   - libwebkit2gtk-4.1-0
+# overrides:
+#   rpm:
+#     depends:
+#       - gtk3
+#       - webkit2gtk4.1
+#   archlinux:
+#     depends:
+#       - gtk3
+#       - webkit2gtk-4.1

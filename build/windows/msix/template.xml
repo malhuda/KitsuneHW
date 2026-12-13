@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MsixPackagingToolTemplate
+    xmlns="http://schemas.microsoft.com/msix/packaging/msixpackagingtool/template/2022">
+    <Settings
+        AllowTelemetry="false"
+        ApplyACLsToPackageFiles="true"
+        GenerateCommandLineFile="true"
+        AllowPromptForPassword="false">
+    </Settings>
+    <Installer
+        Path="kitsunehw.exe"
+        Arguments=""
+        InstallLocation="C:\Program Files\M. Alhuda, S.Kom\KitsuneHW">
+    </Installer>
+    <PackageInformation
+        PackageName="KitsuneHW"
+        PackageDisplayName="KitsuneHW"
+        PublisherName="CN=M. Alhuda, S.Kom"
+        PublisherDisplayName="M. Alhuda, S.Kom"
+        Version="0.1.0.0"
+        PackageDescription="A KitsuneHW application">
+        <Capabilities>
+            <Capability Name="runFullTrust" />
+            
+        </Capabilities>
+        <Applications>
+            <Application
+                Id="com.kitsunehw.app"
+                Description="A KitsuneHW application"
+                DisplayName="KitsuneHW"
+                ExecutableName="kitsunehw.exe"
+                EntryPoint="Windows.FullTrustApplication">
+                
+            </Application>
+        </Applications>
+        <Resources>
+            <Resource Language="en-us" />
+        </Resources>
+        <Dependencies>
+            <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.19041.0" />
+        </Dependencies>
+        <Properties>
+            <Framework>false</Framework>
+            <DisplayName>KitsuneHW</DisplayName>
+            <PublisherDisplayName>M. Alhuda, S.Kom</PublisherDisplayName>
+            <Description>A KitsuneHW application</Description>
+            <Logo>Assets\AppIcon.png</Logo>
+        </Properties>
+    </PackageInformation>
+    <SaveLocation PackagePath="kitsunehw.msix" />
+    <PackageIntegrity>
+        <CertificatePath></CertificatePath>
+    </PackageIntegrity>
+</MsixPackagingToolTemplate>

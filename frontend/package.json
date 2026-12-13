@@ -1,0 +1,33 @@
+{
+  "name": "kitsunehw-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build:dev": "tsc && vite build --minify false --mode development",
+    "build": "tsc && vite build --mode production",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "verify:settings": "vite build --config __verify/vite.config.ts && node __verify/out/entry.js"
+  },
+  "dependencies": {
+    "@independent-software/typeui": "1.2.20",
+    "@wailsio/runtime": "3.0.0",
+    "lucide-react": "^1.91.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "styled-components": "5.3.11",
+    "uplot": "^1.6.32"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^18.2.43",
+    "@types/react-dom": "^18.2.17",
+    "@types/styled-components": "5.1.34",
+    "@vitejs/plugin-react": "^6.0.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.2.2",
+    "vite": "^8.2.4"
+  }
+}

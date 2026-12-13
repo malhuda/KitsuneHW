@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Name=KitsuneHW
+Comment=Read-only hardware inventory, diagnostics and monitoring
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/bin/kitsunehw %u
+Terminal=false
+Type=Application
+Icon=kitsunehw
+Categories=Utility;System;
+StartupWMClass=kitsunehw

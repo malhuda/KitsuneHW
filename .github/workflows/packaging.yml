@@ -1,0 +1,187 @@
+name: packaging
+
+# Builds desktop packages on native runners and validates every artifact:
+#   linux  x64  -> .deb, .rpm, .pkg.tar.zst
+#   linux  arm64-> .deb, .rpm, .pkg.tar.zst     (public repos only)
+#   windows x64 -> NSIS installer
+#   windows arm64 -> NSIS installer            (Go cross-build on x64 host)
+#   darwin -> universal .dmg (.app with x86_64 + arm64)
+# Nothing is published or signed here: signing keys/certs are not in CI.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    paths:
+      - '.github/workflows/packaging.yml'
+      - 'Taskfile.yml'
+      - 'build/**'
+      - 'docs/packaging.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packaging-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend deps
+        working-directory: frontend
+        run: npm ci
+      # Wails v3 Linux backend needs GTK4 + WebKitGTK 6.0 headers. rpm and zstd
+      # are only for the artifact validation step below.
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgtk-4-dev libwebkitgtk-6.0-dev rpm zstd
+      - name: Install wails3
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
+      # Build once, then run the three nfpm formats: the `create:*` wrappers
+      # each depend on `build`, which would recompile the binary per format.
+      - name: Build and package
+        run: |
+          "$HOME/go/bin/wails3" task linux:build
+          "$HOME/go/bin/wails3" task linux:generate:deb
+          "$HOME/go/bin/wails3" task linux:generate:rpm
+          "$HOME/go/bin/wails3" task linux:generate:aur
+      - name: Validate artifacts
+        run: |
+          set -euo pipefail
+          case "${{ matrix.arch }}" in
+            amd64) want_deb=amd64; want_rpm=x86_64 ;;
+            arm64) want_deb=arm64; want_rpm=aarch64 ;;
+          esac
+          test -x bin/kitsunehw
+          got_deb=$(dpkg-deb -f bin/kitsunehw.deb Architecture)
+          got_rpm=$(rpm -qp --queryformat '%{ARCH}' bin/kitsunehw.rpm)
+          test "$got_deb" = "$want_deb" || { echo "deb arch $got_deb != $want_deb"; exit 1; }
+          test "$got_rpm" = "$want_rpm" || { echo "rpm arch $got_rpm != $want_rpm"; exit 1; }
+          zstd -t bin/kitsunehw.pkg.tar.zst
+          dpkg-deb -f bin/kitsunehw.deb Package Version
+          rpm -qp --queryformat '%{NAME} %{VERSION}-%{RELEASE}\n' bin/kitsunehw.rpm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}-packages
+          path: |
+            bin/*.deb
+            bin/*.rpm
+            bin/*.pkg.tar.zst
+          if-no-files-found: error
+
+  windows:
+    name: Windows ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend deps
+        working-directory: frontend
+        run: npm ci
+      # NSIS is already on the windows-latest image; install only if missing.
+      - name: Install NSIS
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis -y --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS'
+            if (!(Test-Path "$nsis\makensis.exe")) { throw 'NSIS compiler missing' }
+            $nsis >> $env:GITHUB_PATH
+          }
+      - name: Install wails3
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
+      # arm64 is a pure-Go cross-build (CGO_ENABLED=0), so the x64 runner can
+      # produce the arm64 exe and NSIS installer without an arm64 host.
+      - name: Build and package
+        shell: pwsh
+        run: '& "$env:USERPROFILE\go\bin\wails3.exe" task windows:package ARCH=${{ matrix.arch }}'
+      - name: Validate artifacts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = "bin/kitsunehw-${{ matrix.arch }}-installer.exe"
+          if (-not (Test-Path $installer)) { throw "missing $installer" }
+          if ((Get-Item $installer).Length -lt 1MB) { throw "$installer is suspiciously small" }
+          $bytes = [IO.File]::ReadAllBytes('bin/kitsunehw.exe')
+          $machine = [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 0x3C) + 4)
+          $want = if ('${{ matrix.arch }}' -eq 'arm64') { 0xAA64 } else { 0x8664 }
+          if ($machine -ne $want) { throw ("exe machine 0x{0:X4}, expected 0x{1:X4}" -f $machine, $want) }
+          Get-Item $installer | Select-Object Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-${{ matrix.arch }}-installer
+          path: bin/kitsunehw-${{ matrix.arch }}-installer.exe
+          if-no-files-found: error
+
+  darwin:
+    name: macOS universal
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend deps
+        working-directory: frontend
+        run: npm ci
+      - name: Install wails3
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
+      # A universal app contains both Intel and Apple Silicon executables.
+      - name: Build, bundle and package
+        run: |
+          "$HOME/go/bin/wails3" task darwin:package:universal
+          "$HOME/go/bin/wails3" task darwin:create:dmg
+      - name: Validate artifacts
+        run: |
+          set -euo pipefail
+          bin=bin/kitsunehw.app/Contents/MacOS/kitsunehw
+          test -x "$bin"
+          arches=$(lipo -archs "$bin")
+          echo "$arches"
+          echo "$arches" | grep -q 'x86_64'
+          echo "$arches" | grep -q 'arm64'
+          hdiutil verify bin/kitsunehw.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-universal-dmg
+          path: bin/kitsunehw.dmg
+          if-no-files-found: error
