@@ -6,7 +6,8 @@ name: packaging
 #   windows x64 -> NSIS installer
 #   windows arm64 -> NSIS installer            (Go cross-build on x64 host)
 #   darwin -> universal .dmg (.app with x86_64 + arm64)
-# Nothing is published or signed here: signing keys/certs are not in CI.
+# On a `v*` tag the same run also publishes a GitHub Release with every package.
+# Nothing is signed: signing keys/certs are not in CI.
 on:
   push:
     branches: [main]
@@ -185,3 +186,40 @@ jobs:
           name: macos-universal-dmg
           path: bin/kitsunehw.dmg
           if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows, darwin]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      # Each arch writes the same Linux file names, so the arch is added to the
+      # release asset name to keep both builds downloadable.
+      - name: Collect assets
+        run: |
+          set -euo pipefail
+          mkdir upload
+          for arch in amd64 arm64; do
+            mv "dist/linux-$arch-packages/kitsunehw.deb" "upload/kitsunehw_$arch.deb"
+            mv "dist/linux-$arch-packages/kitsunehw.rpm" "upload/kitsunehw_$arch.rpm"
+            mv "dist/linux-$arch-packages/kitsunehw.pkg.tar.zst" "upload/kitsunehw_$arch.pkg.tar.zst"
+          done
+          mv dist/windows-*/kitsunehw-*-installer.exe upload/
+          mv dist/macos-universal-dmg/kitsunehw.dmg upload/kitsunehw-universal.dmg
+          ls -l upload
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" upload/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" upload/* --title "$TAG" --generate-notes --repo "$GITHUB_REPOSITORY"
+          fi

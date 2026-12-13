@@ -7,15 +7,15 @@
 
 ## Download
 
-Open [GitHub Actions → Packaging](https://github.com/malhuda/KitsuneHW/actions/workflows/packaging.yml), select a successful run, and download the artifact for your OS and CPU. Extract the artifact before opening its installer. GitHub may require a sign-in to download workflow artifacts.
+Pick the asset for your OS and CPU on the [Releases page](https://github.com/malhuda/KitsuneHW/releases/latest). Every `v*` tag publishes installers and packages there. Untagged builds stay in [Actions → Packaging](https://github.com/malhuda/KitsuneHW/actions/workflows/packaging.yml) as workflow artifacts.
 
-| Platform | CPU | Package | Install |
+| Platform | CPU | Asset | Install |
 | --- | --- | --- | --- |
-| Windows | x64, ARM64 | NSIS `.exe` | Run the installer. WebView2 is required. |
-| Linux | x64, ARM64 | `.deb`, `.rpm`, `.pkg.tar.zst` | Install with `apt`, `dnf`, or `pacman`, respectively. Desktop requires GTK4 and WebKitGTK 6.0. |
-| macOS | Intel, Apple Silicon, Universal | `.dmg` | Open the disk image and drag KitsuneHW to Applications. |
+| Windows | x64, ARM64 | `kitsunehw-amd64-installer.exe`, `kitsunehw-arm64-installer.exe` | Run the installer. WebView2 is required. |
+| Linux | x64, ARM64 | `kitsunehw_amd64.*`, `kitsunehw_arm64.*` (`.deb`, `.rpm`, `.pkg.tar.zst`) | Install with `apt`, `dnf`, or `pacman`. Desktop requires GTK4 and WebKitGTK 6.0. |
+| macOS | Intel + Apple Silicon | `kitsunehw-universal.dmg` | Open the disk image and drag KitsuneHW to Applications. |
 
-CI packages are not release-signed or notarized. See [packaging instructions](docs/packaging.md) for architectures, prerequisites, and local builds.
+Release packages are not signed or notarized. macOS may need **Open Anyway** in System Settings, and Windows SmartScreen may warn. See [packaging instructions](docs/packaging.md) for architectures, prerequisites, and local builds.
 
 ## Features
 

@@ -85,8 +85,13 @@ one native runner, then merges them with the existing universal Taskfile.
 
 The runner matrix targets this public repository; private forks must check their runner availability. `go.mod` pins Go 1.27 and Wails
 `v3.0.0`; CI installs both explicitly. NSIS installs on Windows only when
-`makensis` is absent. The workflow does not create GitHub Releases or sign
-packages.
+`makensis` is absent.
+
+On a `v*` tag push, the `release` job waits for all three platforms, renames the
+Linux packages with their architecture (`kitsunehw_amd64.deb`,
+`kitsunehw_arm64.rpm`, ...), and publishes them with the Windows installers and
+`kitsunehw-universal.dmg` on the matching GitHub Release. Re-running the tag
+replaces existing assets. Packages are never signed or notarized.
 
 `ci.yml` runs frontend checks, native collector tests, and CLI smoke tests.
 Runner results are not a substitute for testing on physical hardware.
