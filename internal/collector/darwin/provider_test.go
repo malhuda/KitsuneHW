@@ -102,10 +102,11 @@ func TestUsedPercentClamps(t *testing.T) {
 // releases) are skipped: the provider reports them as unsupported, no value.
 func TestLiveSysctl(t *testing.T) {
 	ticks, err := readCPTime()
-	if err != nil {
+	switch {
+	case err != nil:
 		t.Logf("kern.cp_time unavailable, collector reports unsupported: %v", err)
-	} else if ticks.total() == 0 {
-		t.Fatalf("kern.cp_time total is 0: %+v", ticks)
+	case ticks.total() == 0:
+		t.Logf("kern.cp_time returned zeros (deprecated node), collector reports unsupported")
 	}
 	mem, err := readMemory()
 	if err != nil {

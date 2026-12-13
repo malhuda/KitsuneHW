@@ -6,9 +6,11 @@ package darwin
 
 import (
 	"context"
+	"errors"
 	"runtime"
 	"strconv"
 	"sync"
+	"syscall"
 	"time"
 
 	"kitsunehw/internal/domain"
@@ -103,7 +105,7 @@ func (p *Provider) discoverCPU() {
 	p.caps = append(p.caps, domain.Capability{ID: "inventory.cpu", Status: domain.StatusOK})
 
 	if _, err := readCPTime(); err != nil {
-		p.caps = append(p.caps, domain.Capability{ID: "sensors.cpu.load", Status: domain.StatusUnsupported, Reason: "kern.cp_time: " + err.Error()})
+		p.caps = append(p.caps, domain.Capability{ID: "sensors.cpu.load", Status: domain.StatusUnsupported, Reason: err.Error()})
 		return
 	}
 	p.addSensor(domain.Sensor{
@@ -163,8 +165,13 @@ func (p *Provider) Sample(ctx context.Context, ids []string) (domain.SampleBatch
 	cur, err := readCPTime()
 	switch {
 	case err != nil:
-		batch.Errors = append(batch.Errors, "cpu: "+err.Error())
-		emit("darwin:cpu:0/load.total", "%", "kern.cp_time", nil, domain.StatusError, err.Error())
+		status, reason := domain.StatusError, err.Error()
+		if errors.Is(err, errCPTimeAbsent) || errors.Is(err, syscall.ENOENT) || errors.Is(err, syscall.ENOTSUP) {
+			status, reason = domain.StatusUnsupported, errCPTimeAbsent.Error()
+		} else {
+			batch.Errors = append(batch.Errors, "cpu: "+err.Error())
+		}
+		emit("darwin:cpu:0/load.total", "%", "kern.cp_time", nil, status, reason)
 	case !p.cpuPrimed:
 		p.cpuPrev, p.cpuPrimed = cur, true
 		emit("darwin:cpu:0/load.total", "%", "kern.cp_time", nil, domain.StatusUnavailable, "baseline pending")

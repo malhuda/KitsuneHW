@@ -30,7 +30,7 @@ CI packages are not release-signed or notarized. See [packaging instructions](do
 | --- | --- | --- |
 | Windows | CPU load and clocks, memory, storage, network, GPU utilization and VRAM, battery, system inventory | GPU temperature, fans, voltage, and power are not exposed by the default APIs. Some disk sensors depend on the drive and driver. |
 | Linux | CPU load, memory, storage, network, uptime, and readable thermal/hwmon sensors | Sensors depend on kernel drivers and permissions. Tested with fixtures and WSL; physical hwmon coverage varies. |
-| macOS | Basic CPU and memory inventory, uptime, and readings where exposed by the OS | Sensor coverage is limited. Cross-compilation does not verify readings on Mac hardware. |
+| macOS | Basic CPU and memory inventory, uptime, and readings where exposed by the OS. CPU load needs `kern.cp_time`, which recent Apple Silicon kernels report as zero; it then shows as unsupported. | Sensor coverage is limited. Cross-compilation does not verify readings on Mac hardware. |
 
 Windows can optionally mirror an already-running compatible LibreHardwareMonitor using `KITSUNE_LHM=1`. This is off by default. See [hardware testing](docs/testing-hardware.md) for recorded evidence. GitHub-hosted tests run on runner hardware or VMs, not on a representative set of physical GPUs or motherboards.
 

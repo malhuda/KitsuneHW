@@ -4,6 +4,7 @@ package darwin
 
 import (
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"time"
 
@@ -43,6 +44,10 @@ type cpuTicks struct {
 func (c cpuTicks) busy() uint64  { return c.User + c.Nice + c.Sys + c.Intr }
 func (c cpuTicks) total() uint64 { return c.busy() + c.Idle }
 
+// errCPTimeAbsent marks the node as missing or useless on this kernel: recent
+// Apple Silicon releases keep the sysctl but return all zeros.
+var errCPTimeAbsent = errors.New("kern.cp_time not provided by this kernel")
+
 // readCPTime reads the aggregate CPU tick counters. Elements are uint64 on
 // 64-bit macOS and uint32 in the legacy layout; order is fixed by the kernel
 // (CP_USER, CP_NICE, CP_SYS, CP_INTR, CP_IDLE).
@@ -51,7 +56,14 @@ func readCPTime() (cpuTicks, error) {
 	if err != nil {
 		return cpuTicks{}, err
 	}
-	return parseCPTime(raw)
+	ticks, err := parseCPTime(raw)
+	if err != nil {
+		return cpuTicks{}, err
+	}
+	if ticks.total() == 0 {
+		return cpuTicks{}, errCPTimeAbsent
+	}
+	return ticks, nil
 }
 
 func parseCPTime(raw []byte) (cpuTicks, error) {
